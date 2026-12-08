@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Tarefas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              300: '#FDBA74',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+              800: '#9A3412',
+              900: '#7C2D12',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFF7ED;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar refinada em tons de laranja/neutro */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF7ED;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FDBA74;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F97316;
+    }
+
+    /* Colunas fixas da grade para grandes turmas */
+    .sticky-col-left {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    .sticky-col-right {
+      position: sticky;
+      right: 0;
+      z-index: 20;
+    }
+    .sticky-header-top {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .sticky-corner-left {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 40;
+    }
+    .sticky-corner-right {
+      position: sticky;
+      top: 0;
+      right: 0;
+      z-index: 40;
+    }
+
+    /* Animação sutil nas células */
+    @keyframes pulseSave {
+      0% { transform: scale(1); background-color: rgba(16, 185, 129, 0.35); }
+      50% { transform: scale(1.04); background-color: rgba(255, 255, 255, 0.3); }
+      100% { transform: scale(1); background-color: rgba(255, 255, 255, 0.15); }
+    }
+    .save-flash {
+      animation: pulseSave 0.65s ease-out;
+    }
+
+    /* Estilos específicos para Impressão / Conselho de Classe */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 10mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .table-wrapper {
+        overflow: visible !important;
+        max-height: none !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+      }
+      .sticky-col-left,
+      .sticky-col-right,
+      .sticky-header-top,
+      .sticky-corner-left,
+      .sticky-corner-right {
+        position: static !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        border: 1px solid #CBD5E1 !important;
+        padding: 4px 6px !important;
+      }
+      footer {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-brand-200 selection:text-brand-900">
+
+  <!-- DADOS SEMENTE EMBUTIDOS PARA COMPARTILHAMENTO ENTRE PROFESSORES -->
+  <script id="school-seed-data" type="application/json">null</script>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Identidade do App -->
+      <div class="flex items-start sm:items-center justify-between gap-2">
+        <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white text-brand-600 flex items-center justify-center shadow-sm font-extrabold text-xl shrink-0 mt-0.5 sm:mt-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">Controle de Tarefas</h1>
+              <button type="button" onclick="openModal('modal-storage-help')" id="save-indicator" title="Clique para entender como os dados ficam salvos" class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-white/15 hover:bg-white/25 px-2.5 py-0.5 rounded-full text-white transition cursor-pointer">
+                <span class="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
+                <span id="save-indicator-text">Salvo neste aparelho</span>
+              </button>
+            </div>
+            <p id="header-subtitle" class="text-xs sm:text-sm text-brand-100 mt-1 truncate">
+              Configure seu nome e disciplina para começar
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Ações Principais (Grade 2 colunas no celular em pé) -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
+        <button onclick="openModal('modal-classes')" class="inline-flex items-center justify-center gap-1.5 bg-white text-brand-700 hover:bg-brand-50 text-xs sm:text-sm font-bold px-3 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="truncate">Turmas & Alunos</span>
+        </button>
+
+        <button onclick="openModal('modal-profile')" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span class="truncate">Perfil & Escola</span>
+        </button>
+
+        <button onclick="openModal('modal-share')" class="inline-flex items-center justify-center gap-1.5 bg-brand-800 hover:bg-brand-900 text-white text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl border border-brand-400/40 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span class="truncate">Compartilhar & Backup</span>
+        </button>
+
+        <button onclick="openModal('modal-storage-help')" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="truncate">Como funciona o salvamento?</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CABEÇALHO EXCLUSIVO PARA IMPRESSÃO -->
+  <div class="hidden print-only px-2 py-2 border-b-2 border-brand-600 mb-3">
+    <div class="flex justify-between items-end">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Relatório de Controle de Tarefas — <span id="print-year">2027</span></h1>
+        <p class="text-xs text-slate-700" id="print-meta"></p>
+      </div>
+      <div class="text-right text-xs text-slate-600" id="print-date"></div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
+
+    <!-- BARRA DE CONTROLE: TURMA, PERÍODO E AÇÕES DA GRADE -->
+    <section class="bg-white rounded-2xl border border-brand-200 shadow-sm p-3.5 sm:p-4 no-print">
+      <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+        
+        <!-- Seletores de Turma e Período -->
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3 flex-wrap">
+          <div class="w-full sm:w-auto sm:min-w-[220px]">
+            <label for="select-class" class="block text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-1">Turma Selecionada</label>
+            <div class="flex items-center gap-1.5">
+              <select id="select-class" onchange="handleClassChange(this.value)" class="w-full bg-brand-50/70 border border-brand-200 text-slate-800 text-sm font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+              </select>
+              <button onclick="openAddStudentQuickModal()" title="Adicionar aluno nesta turma" class="p-2.5 rounded-xl bg-brand-100 hover:bg-brand-200 text-brand-700 transition shrink-0 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full sm:w-auto">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-1">Período Letivo</label>
+            <div id="period-tabs" class="grid grid-cols-3 sm:inline-flex bg-brand-50 p-1 rounded-xl border border-brand-200 gap-1 w-full sm:w-auto">
+              <!-- Abas geradas via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Ação da Turma Atual (Grade 2 colunas no celular vertical) -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full xl:w-auto">
+          <button onclick="openTaskModal()" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm shadow-brand-600/20 transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>+ Nova Tarefa</span>
+          </button>
+
+          <button onclick="exportCSV()" class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-brand-50 text-slate-700 border border-slate-200 hover:border-brand-300 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer" title="Baixar planilha compatível com Excel">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brand-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Exportar Excel</span>
+          </button>
+
+          <button onclick="prepareAndPrint()" class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-brand-50 text-slate-700 border border-slate-200 hover:border-brand-300 text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer" title="Imprimir relatório ou salvar em PDF">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brand-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Imprimir</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARDS DE INDICADORES PEDAGÓGICOS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print">
+      <div class="bg-white rounded-2xl border border-brand-200 p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total de Alunos</p>
+          <p id="kpi-students" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Matriculados na turma</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-brand-200 p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Tarefas no Período</p>
+          <p id="kpi-tasks" class="text-2xl sm:text-3xl font-extrabold text-brand-600 mt-1">0</p>
+          <p id="kpi-tasks-sub" class="text-[11px] text-slate-400 mt-0.5">Atividades registradas</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-brand-200 p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Média de Entrega</p>
+          <p id="kpi-avg" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">—</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Descontando atestados</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+      </div>
+
+      <div onclick="setQuickFilter('attention')" class="bg-white rounded-2xl border border-brand-200 hover:border-red-300 p-4 shadow-sm flex items-center justify-between cursor-pointer transition" title="Clique para filtrar alunos em atenção">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Atenção Pedagógica</p>
+          <p id="kpi-attention" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">&lt;60% ou 2+ faltas seguidas</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTROS RÁPIDOS, BUSCA E LEGENDA -->
+    <section class="bg-white rounded-2xl border border-brand-200 p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
+      <!-- Busca e Filtros -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+        <div class="relative flex-1 max-w-xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="search-student" type="text" oninput="renderGrid()" placeholder="Buscar aluno por nome..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" id="filter-pills">
+          <button data-filter="all" onclick="setQuickFilter('all')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Todos</button>
+          <button data-filter="attention" onclick="setQuickFilter('attention')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Em Atenção</button>
+          <button data-filter="perfect" onclick="setQuickFilter('perfect')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">100% Entregue</button>
+          <button data-filter="pending" onclick="setQuickFilter('pending')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">Com Pendências</button>
+        </div>
+      </div>
+
+      <!-- Legenda de Status -->
+      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-100">
+        <span class="font-semibold text-slate-500">Clique na célula:</span>
+        <span class="inline-flex items-center gap-1 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Pendente</span>
+        <span class="inline-flex items-center gap-1 font-medium text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Feito</span>
+        <span class="inline-flex items-center gap-1 font-medium text-red-700"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Não Fez</span>
+        <span class="inline-flex items-center gap-1 font-medium text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Atestado</span>
+      </div>
+    </section>
+
+    <!-- GRADE PRINCIPAL DE TAREFAS -->
+    <section class="bg-white rounded-2xl border border-brand-200 shadow-sm overflow-hidden">
+      <div id="grid-container" class="table-wrapper overflow-x-auto max-h-[65vh] relative">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RODAPÉ COM CRÉDITO EXATO SOLICITADO -->
+  <footer id="app-footer-wrap" class="w-full py-3 px-4 text-center mt-auto">
+    <p id="app-credit-footer" style="font-size: 9px; color: #9CA3AF; line-height: 1.2;">Idealizado por Prof. Renato C. Rocha</p>
+  </footer>
+
+  <!-- ==================== MODAIS ==================== -->
+
+  <!-- 1. MODAL: PERFIL DO PROFESSOR E ESCOLA -->
+  <div id="modal-profile" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-lg w-full overflow-hidden animate-fade-in">
+      <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between">
+        <h2 class="text-lg font-bold">Perfil do Professor e Escola</h2>
+        <button onclick="closeModal('modal-profile')" class="text-white/80 hover:text-white cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form onsubmit="saveProfile(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome do Professor(a)</label>
+          <input id="prof-name" type="text" required placeholder="Ex: Prof. Renato C. Rocha" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Disciplina</label>
+            <input id="prof-subject" type="text" required placeholder="Ex: Química / Matemática" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ano Letivo</label>
+            <input id="prof-year" type="number" min="2025" max="2035" required value="2027" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Escola</label>
+          <input id="prof-school" type="text" placeholder="Ex: E.E.B. Professor..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Divisão do Ano Letivo</label>
+          <select id="prof-regime" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="trimester">Trimestres (1º, 2º e 3º Trimestre)</option>
+            <option value="bimester">Bimestres (1º, 2º, 3º e 4º Bimestre)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-profile')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm cursor-pointer">Salvar Configurações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MODAL: GESTÃO DE TURMAS E ALUNOS -->
+  <div id="modal-classes" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-lg font-bold">Gerenciar Turmas e Listas de Alunos</h2>
+          <p class="text-xs text-brand-100">Cadastre suas turmas e cole a lista de alunos diretamente do diário ou planilha.</p>
+        </div>
+        <button onclick="closeModal('modal-classes')" class="text-white/80 hover:text-white cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6">
+        <!-- Coluna Esquerda: Lista de Turmas -->
+        <div class="md:col-span-5 space-y-4 border-b md:border-b-0 md:border-r border-slate-200 pb-4 md:pb-0 md:pr-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Criar Nova Turma</label>
+            <div class="flex gap-2">
+              <input id="new-class-name" type="text" placeholder="Ex: 1º Ano A" onkeydown="if(event.key==='Enter') createClass()" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <button onclick="createClass()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition cursor-pointer">Criar</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase mb-2">Turmas Cadastradas (<span id="modal-class-count">0</span>)</p>
+            <div id="modal-class-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              <!-- Lista gerada via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Alunos da Turma Selecionada no Modal -->
+        <div class="md:col-span-7 space-y-4">
+          <div id="modal-students-panel">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL: ADICIONAR / EDITAR TAREFA -->
+  <div id="modal-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between">
+        <h2 id="modal-task-title" class="text-lg font-bold">Nova Tarefa</h2>
+        <button onclick="closeModal('modal-task')" class="text-white/80 hover:text-white cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form onsubmit="saveTask(event)" class="p-6 space-y-4">
+        <input type="hidden" id="task-edit-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Título ou Descrição da Tarefa *</label>
+          <input id="task-title" type="text" required placeholder="Ex: Lista 01 - Funções Orgânicas" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Data de Entrega</label>
+            <input id="task-date" type="date" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Valor / Pontos</label>
+            <input id="task-points" type="number" step="0.1" min="0" value="1.0" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Situação da Atividade</label>
+          <select id="task-status" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="active">Ativa (Em andamento / Aberta)</option>
+            <option value="closed">Encerrada (Prazo finalizado)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-task')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm cursor-pointer">Salvar Tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. MODAL: OBSERVAÇÃO RÁPIDA NA CÉLULA -->
+  <div id="modal-note" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Observação do Registro</h2>
+          <p id="note-modal-subtitle" class="text-xs text-brand-100"></p>
+        </div>
+        <button onclick="closeModal('modal-note')" class="text-white/80 hover:text-white cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form onsubmit="saveCellNote(event)" class="p-6 space-y-4">
+        <input type="hidden" id="note-student-id">
+        <input type="hidden" id="note-task-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Anotação Pedagógica</label>
+          <textarea id="note-text" rows="3" placeholder="Ex: Entregou com atraso; Visto parcial no caderno; Justificativa da coordenação..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="appendQuickNote('Entregou com atraso')" class="text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">+ Entregou com atraso</button>
+          <button type="button" onclick="appendQuickNote('Visto parcial')" class="text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">+ Visto parcial</button>
+          <button type="button" onclick="appendQuickNote('Faltou na aula')" class="text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">+ Faltou na aula</button>
+        </div>
+        <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+          <button type="button" onclick="clearCellNote()" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Limpar observação</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-note')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. MODAL: COMPARTILHAMENTO E BACKUP -->
+  <div id="modal-share" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between">
+        <h2 class="text-lg font-bold">Compartilhar com Professores e Backup</h2>
+        <button onclick="closeModal('modal-share')" class="text-white/80 hover:text-white cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+        <!-- Card 1: Compartilhamento Escolar -->
+        <div class="bg-brand-50 border border-brand-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">Gerar Arquivo Base para Outros Professores</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Cria um arquivo HTML pronto para enviar por WhatsApp ou e-mail aos colegas da escola. Ele já vai com <strong>todas as turmas e listas de alunos cadastradas</strong>, mas com <strong>suas tarefas e notas zeradas</strong> para que cada professor use na sua própria disciplina sem interferir nos seus dados.
+              </p>
+            </div>
+          </div>
+          <button onclick="exportTeacherTemplateHTML()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Baixar Base_Turmas_2027_Professores.html</span>
+          </button>
+        </div>
+
+        <!-- Card 2: Backup Pessoal -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">Backup Pessoal Completo (Casa ↔ Escola)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Salva uma cópia de segurança completa (turmas, tarefas, lançamentos e observações) em arquivo <code>.json</code>. Use para guardar uma cópia no Google Drive ou transferir seus registros entre computadores.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="exportJSONBackup()" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+              </svg>
+              <span>Exportar Backup (.json)</span>
+            </button>
+
+            <label class="inline-flex items-center gap-2 bg-white hover:bg-brand-50 text-brand-700 border border-brand-300 font-semibold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Restaurar Backup (.json)</span>
+              <input type="file" accept=".json,application/json" onchange="importJSONBackup(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL: COMO FUNCIONA O SALVAMENTO & MANUAL RÁPIDO -->
+  <div id="modal-storage-help" onclick="if(event.target === this) closeModal('modal-storage-help')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="bg-brand-600 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h2 class="text-base sm:text-lg font-bold">Como funciona o salvamento semanal?</h2>
+        <button type="button" onclick="closeModal('modal-storage-help')" class="text-white/80 hover:text-white cursor-pointer p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3.5 text-sm text-slate-700 leading-relaxed">
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <h3 class="font-bold text-emerald-900 mb-1 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            1. Salvamento Instantâneo no Próprio Aparelho
+          </h3>
+          <p class="text-emerald-950 text-xs sm:text-sm">
+            Cada toque que você dá na tela (marcar <strong>Feito</strong>, <strong>Não Fez</strong>, <strong>Atestado</strong> ou criar uma tarefa) é gravado <strong>automaticamente no mesmo segundo</strong> na memória interna do navegador deste celular ou computador (<code>localStorage</code>), sem precisar de internet ou login. Você pode fechar a aba e voltar na semana seguinte: <strong>tudo estará exatamente onde você deixou</strong>.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-50 border border-brand-200">
+          <h3 class="font-bold text-brand-900 mb-1">2. Confirmação Visual no Topo</h3>
+          <p class="text-slate-700 text-xs sm:text-sm">
+            Sempre que você faz uma alteração, o selo verde no cabeçalho (<strong>● Salvo neste aparelho (HH:MM)</strong>) pisca e atualiza o horário exato em que os dados foram gravados.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+          <h3 class="font-bold text-amber-900 mb-1">3. Cuidados Importantes para Nunca Perder Nada</h3>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-amber-950">
+            <li><strong>Não use Guia Anônima / Privada:</strong> abas anônimas apagam tudo assim que são fechadas.</li>
+            <li><strong>Use sempre o mesmo navegador e aparelho:</strong> se você lançou no celular em sala de aula, os dados ficam no celular. Para levar para o computador da escola ou de casa, use <strong>Compartilhar & Backup → Exportar Backup (.json)</strong>.</li>
+            <li><strong>Limpeza do navegador:</strong> não limpe "dados de sites / cookies" do navegador sem antes baixar um backup <code>.json</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('modal-storage-help')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm cursor-pointer">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. MODAL DE CONFIRMAÇÃO / DIÁLOGO PERSONALIZADO (SUBSTITUI ALERT/CONFIRM) -->
+  <div id="modal-dialog" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="p-6">
+        <h3 id="dialog-title" class="text-lg font-bold text-slate-900">Confirmação</h3>
+        <p id="dialog-message" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+        <div id="dialog-input-wrapper" class="mt-3 hidden">
+          <input id="dialog-input" type="text" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button id="dialog-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70 cursor-pointer">Cancelar</button>
+        <button id="dialog-confirm" class="px-5 py-2 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE FEEDBACK -->
+  <div id="toast" class="fixed bottom-6 right-5 z-[70] hidden items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 no-print">
+    <span class="w-2 h-2 rounded-full bg-brand-400"></span>
+    <span id="toast-text">Ação concluída</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT PRINCIPAL ==================== -->
+  <script>
+    /**
+     * CHAVE VERSIONADA DE ARMAZENAMENTO LOCAL
+     * Garante isolamento e evita conflito com outras páginas locais.
+     */
+    const STORAGE_KEY = 'controle_tarefas_2027_v1';
+
+    /**
+     * ESTADO GLOBAL DA APLICAÇÃO
+     */
+    let appState = {
+      profile: {
+        teacherName: '',
+        subject: '',
+        school: '',
+        year: 2027,
+        regime: 'trimester' // 'trimester' | 'bimester'
+      },
+      selectedClassId: null,
+      selectedPeriod: 1,
+      quickFilter: 'all', // 'all' | 'attention' | 'perfect' | 'pending'
+      classes: []
+    };
+
+    let modalSelectedClassId = null;
+    let activeColumnMenuTaskId = null;
+
+    /**
+     * UTILITÁRIOS DE ID E SEGURANÇA CONTRA XSS
+     */
+    function uid(prefix = 'id') {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * DIÁLOGOS PERSONALIZADOS (SUBSTITUEM window.confirm / window.prompt)
+     */
+    function showConfirmDialog({ title, message, confirmText = 'Confirmar', danger = false }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('modal-dialog');
+        document.getElementById('dialog-title').textContent = title;
+        document.getElementById('dialog-message').textContent = message;
+        document.getElementById('dialog-input-wrapper').classList.add('hidden');
+
+        const cancelBtn = document.getElementById('dialog-cancel');
+        const confirmBtn = document.getElementById('dialog-confirm');
+        confirmBtn.textContent = confirmText;
+        confirmBtn.className = danger
+          ? 'px-5 py-2 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-700 text-white cursor-pointer'
+          : 'px-5 py-2 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          cancelBtn.onclick = null;
+          confirmBtn.onclick = null;
+          resolve(result);
+        };
+
+        cancelBtn.onclick = () => cleanup(false);
+        confirmBtn.onclick = () => cleanup(true);
+      });
+    }
+
+    function showPromptDialog({ title, message, defaultValue = '', placeholder = '' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('modal-dialog');
+        const inputWrap = document.getElementById('dialog-input-wrapper');
+        const input = document.getElementById('dialog-input');
+
+        document.getElementById('dialog-title').textContent = title;
+        document.getElementById('dialog-message').textContent = message;
+        inputWrap.classList.remove('hidden');
+        input.value = defaultValue;
+        input.placeholder = placeholder;
+
+        const cancelBtn = document.getElementById('dialog-cancel');
+        const confirmBtn = document.getElementById('dialog-confirm');
+        confirmBtn.textContent = 'Salvar';
+        confirmBtn.className = 'px-5 py-2 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => input.focus(), 50);
+
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          cancelBtn.onclick = null;
+          confirmBtn.onclick = null;
+          input.onkeydown = null;
+          resolve(val);
+        };
+
+        cancelBtn.onclick = () => cleanup(null);
+        confirmBtn.onclick = () => cleanup(input.value.trim());
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            cleanup(input.value.trim());
+          }
+        };
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    /**
+     * PERSISTÊNCIA DE DADOS (LOCALSTORAGE + SEED EMBUTIDO + INDICADOR VISUAL)
+     */
+    function formatCurrentTimeHHMM() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function updateSaveBadge(flash = false) {
+      const ind = document.getElementById('save-indicator');
+      const txt = document.getElementById('save-indicator-text');
+      if (!ind || !txt) return;
+
+      const timeStr = appState.lastSavedAt || formatCurrentTimeHHMM();
+      txt.textContent = `Salvo neste aparelho (${timeStr})`;
+
+      if (flash) {
+        ind.classList.remove('save-flash');
+        void ind.offsetWidth; // força reinício da animação CSS
+        ind.classList.add('save-flash');
+      }
+    }
+
+    function saveState() {
+      try {
+        appState.lastSavedAt = formatCurrentTimeHHMM();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateSaveBadge(true);
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+        showToast('Aviso: Espaço de armazenamento do navegador cheio. Faça um backup (.json).');
+      }
+    }
+
+    function createDefaultExampleData() {
+      const classId = uid('cls');
+      const s1 = uid('stu'), s2 = uid('stu'), s3 = uid('stu'), s4 = uid('stu'), s5 = uid('stu');
+      const t1 = uid('tsk'), t2 = uid('tsk'), t3 = uid('tsk');
+
+      return {
+        profile: {
+          teacherName: '',
+          subject: '',
+          school: '',
+          year: 2027,
+          regime: 'trimester'
+        },
+        selectedClassId: classId,
+        selectedPeriod: 1,
+        quickFilter: 'all',
+        classes: [
+          {
+            id: classId,
+            name: '1º Ano A (Exemplo)',
+            students: [
+              { id: s1, name: 'Ana Clara Silva' },
+              { id: s2, name: 'Bruno Henrique Souza' },
+              { id: s3, name: 'Camila Oliveira Santos' },
+              { id: s4, name: 'Diego Pereira Lima' },
+              { id: s5, name: 'Eduarda Costa Almeida' }
+            ],
+            tasks: [
+              { id: t1, period: 1, title: 'Tarefa 01 - Diagnóstica', date: '2027-02-18', points: 1.0, status: 'closed' },
+              { id: t2, period: 1, title: 'Tarefa 02 - Exercícios', date: '2027-03-04', points: 1.0, status: 'active' },
+              { id: t3, period: 1, title: 'Tarefa 03 - Pesquisa', date: '2027-03-19', points: 2.0, status: 'active' }
+            ],
+            records: {
+              [t1]: { [s1]: 'done', [s2]: 'done', [s3]: 'not_done', [s4]: 'excused', [s5]: 'done' },
+              [t2]: { [s1]: 'done', [s2]: 'not_done', [s3]: 'not_done', [s4]: 'done', [s5]: 'done' },
+              [t3]: { [s1]: 'done', [s2]: 'pending', [s3]: 'pending', [s4]: 'done', [s5]: 'pending' }
+            },
+            notes: {
+              [t1]: { [s4]: 'Atestado médico entregue na secretaria' }
+            }
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const rawLocal = localStorage.getItem(STORAGE_KEY);
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (parsed && Array.isArray(parsed.classes)) {
+            appState = parsed;
+            ensureValidSelection();
+            return;
+          }
+        }
+
+        // Verifica se existe base compartilhada embutida no HTML
+        const seedEl = document.getElementById('school-seed-data');
+        if (seedEl && seedEl.textContent && seedEl.textContent.trim() !== 'null') {
+          const seedData = JSON.parse(seedEl.textContent);
+          if (seedData && Array.isArray(seedData.classes)) {
+            appState = {
+              profile: {
+                teacherName: '',
+                subject: '',
+                school: seedData.school || '',
+                year: seedData.year || 2027,
+                regime: seedData.regime || 'trimester'
+              },
+              selectedClassId: seedData.classes[0]?.id || null,
+              selectedPeriod: 1,
+              quickFilter: 'all',
+              classes: seedData.classes.map(c => ({
+                id: c.id || uid('cls'),
+                name: c.name,
+                students: (c.students || []).map(s => ({ id: s.id || uid('stu'), name: s.name })),
+                tasks: [],
+                records: {},
+                notes: {}
+              }))
+            };
+            saveState();
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao carregar dados:', e);
+      }
+
+      appState = createDefaultExampleData();
+      saveState();
+    }
+
+    function ensureValidSelection() {
+      if (!appState.classes.length) {
+        appState.selectedClassId = null;
+        return;
+      }
+      const exists = appState.classes.some(c => c.id === appState.selectedClassId);
+      if (!exists) {
+        appState.selectedClassId = appState.classes[0].id;
+      }
+      const maxPeriods = appState.profile.regime === 'bimester' ? 4 : 3;
+      if (!appState.selectedPeriod || appState.selectedPeriod > maxPeriods || appState.selectedPeriod < 1) {
+        appState.selectedPeriod = 1;
+      }
+    }
+
+    function getCurrentClass() {
+      return appState.classes.find(c => c.id === appState.selectedClassId) || null;
+    }
+
+    /**
+     * RENDERIZAÇÃO DO CABEÇALHO, SELETORES E ABAS DE PERÍODO
+     */
+    function renderHeaderAndControls() {
+      const { teacherName, subject, school, year, regime } = appState.profile;
+      const yearBadge = document.getElementById('header-year-badge'); if (yearBadge) yearBadge.textContent = year || 2027;
+
+      const parts = [];
+      if (teacherName) parts.push(teacherName);
+      if (subject) parts.push(subject);
+      if (school) parts.push(school);
+      document.getElementById('header-subtitle').textContent = parts.length
+        ? parts.join(' • ')
+        : 'Clique em "Perfil & Escola" para personalizar seu nome e disciplina';
+
+      // Select de Turmas
+      const selectClass = document.getElementById('select-class');
+      if (!appState.classes.length) {
+        selectClass.innerHTML = '<option value="">Nenhuma turma cadastrada</option>';
+      } else {
+        selectClass.innerHTML = appState.classes.map(c => `
+          <option value="${c.id}" ${c.id === appState.selectedClassId ? 'selected' : ''}>
+            ${escapeHTML(c.name)} (${c.students.length} alunos)
+          </option>
+        `).join('');
+      }
+
+      // Abas de Período Letivo
+      const periodTabs = document.getElementById('period-tabs');
+      const count = regime === 'bimester' ? 4 : 3;
+      const labelUnit = regime === 'bimester' ? 'Bim.' : 'Trim.';
+      periodTabs.className = count === 4
+        ? 'grid grid-cols-2 sm:inline-flex bg-brand-50 p-1 rounded-xl border border-brand-200 gap-1 w-full sm:w-auto'
+        : 'grid grid-cols-3 sm:inline-flex bg-brand-50 p-1 rounded-xl border border-brand-200 gap-1 w-full sm:w-auto';
+      let tabsHTML = '';
+      for (let i = 1; i <= count; i++) {
+        const active = appState.selectedPeriod === i;
+        tabsHTML += `
+          <button onclick="handlePeriodChange(${i})" class="px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-center transition cursor-pointer ${
+            active
+              ? 'bg-brand-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-brand-100/70 hover:text-brand-800'
+          }">
+            ${i}º ${labelUnit}
+          </button>
+        `;
+      }
+      periodTabs.innerHTML = tabsHTML;
+      updateSaveBadge(false);
+
+      // Pills de filtro rápido
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === appState.quickFilter) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white shadow-xs transition cursor-pointer';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 transition cursor-pointer';
+        }
+      });
+    }
+
+    function handleClassChange(classId) {
+      appState.selectedClassId = classId;
+      saveState();
+      renderAll();
+    }
+
+    function handlePeriodChange(period) {
+      appState.selectedPeriod = period;
+      saveState();
+      renderAll();
+    }
+
+    function setQuickFilter(filter) {
+      appState.quickFilter = filter;
+      renderHeaderAndControls();
+      renderGrid();
+    }
+
+    /**
+     * CÁLCULOS PEDAGÓGICOS E INTELIGÊNCIA POR ALUNO
+     */
+    function calculateStudentMetrics(cls, studentId, periodTasks) {
+      let done = 0;
+      let notDone = 0;
+      let excused = 0;
+      let pending = 0;
+      let earnedPoints = 0;
+      let maxValidPoints = 0;
+      let consecutiveNotDone = 0;
+      let hasConsecutiveAlert = false;
+
+      periodTasks.forEach(task => {
+        const status = cls.records?.[task.id]?.[studentId] || 'pending';
+        const pts = parseFloat(task.points) || 0;
+
+        if (status === 'done') {
+          done++;
+          earnedPoints += pts;
+          maxValidPoints += pts;
+          consecutiveNotDone = 0;
+        } else if (status === 'not_done') {
+          notDone++;
+          maxValidPoints += pts;
+          consecutiveNotDone++;
+          if (consecutiveNotDone >= 2) {
+            hasConsecutiveAlert = true;
+          }
+        } else if (status === 'excused') {
+          excused++;
+          // Atestado não entra no denominador nem quebra sequência de falta injustificada
+        } else {
+          pending++;
+          consecutiveNotDone = 0;
+        }
+      });
+
+      const validTotal = done + notDone;
+      // Proteção rigorosa contra divisão por zero
+      const percentage = validTotal > 0 ? Math.round((done / validTotal) * 100) : null;
+      const isLowPerformance = percentage !== null && percentage < 60;
+      const needsAttention = hasConsecutiveAlert || isLowPerformance;
+
+      return {
+        done,
+        notDone,
+        excused,
+        pending,
+        validTotal,
+        percentage,
+        earnedPoints,
+        maxValidPoints,
+        needsAttention,
+        hasConsecutiveAlert,
+        isLowPerformance
+      };
+    }
+
+    /**
+     * RENDERIZAÇÃO DA GRADE DE TAREFAS E INDICADORES
+     */
+    function renderGrid() {
+      const container = document.getElementById('grid-container');
+      const cls = getCurrentClass();
+
+      if (!cls) {
+        updateKPIs(0, 0, null, 0);
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Nenhuma turma cadastrada</h3>
+            <p class="text-sm text-slate-500 max-w-md mx-auto">Clique no botão <strong>"Turmas & Alunos"</strong> no topo para criar sua primeira turma e colar a lista de estudantes.</p>
+            <button onclick="openModal('modal-classes')" class="mt-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer">Cadastrar Turmas</button>
+          </div>
+        `;
+        return;
+      }
+
+      const periodTasks = cls.tasks.filter(t => t.period === appState.selectedPeriod);
+      const searchQuery = (document.getElementById('search-student').value || '').toLowerCase().trim();
+
+      // Calcula métricas de todos os alunos para KPIs gerais da turma
+      let sumPercentages = 0;
+      let countStudentsWithPercentage = 0;
+      let attentionCount = 0;
+
+      const enrichedStudents = cls.students.map((student, index) => {
+        const metrics = calculateStudentMetrics(cls, student.id, periodTasks);
+        if (metrics.percentage !== null) {
+          sumPercentages += metrics.percentage;
+          countStudentsWithPercentage++;
+        }
+        if (metrics.needsAttention) attentionCount++;
+        return { ...student, number: index + 1, metrics };
+      });
+
+      const classAvg = countStudentsWithPercentage > 0
+        ? Math.round(sumPercentages / countStudentsWithPercentage)
+        : null;
+
+      updateKPIs(cls.students.length, periodTasks.length, classAvg, attentionCount);
+
+      // Aplica filtro de busca e filtro rápido na visualização
+      const filteredStudents = enrichedStudents.filter(st => {
+        if (searchQuery && !st.name.toLowerCase().includes(searchQuery)) return false;
+        if (appState.quickFilter === 'attention') return st.metrics.needsAttention;
+        if (appState.quickFilter === 'perfect') return st.metrics.percentage === 100 && st.metrics.validTotal > 0;
+        if (appState.quickFilter === 'pending') return st.metrics.pending > 0 || st.metrics.notDone > 0;
+        return true;
+      });
+
+      if (!cls.students.length) {
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-3">
+            <h3 class="text-lg font-bold text-slate-800">A turma "${escapeHTML(cls.name)}" ainda não tem alunos</h3>
+            <p class="text-sm text-slate-500">Adicione os alunos em lote ou individualmente para começar a registrar tarefas.</p>
+            <button onclick="openModal('modal-classes')" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer">Adicionar Alunos</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Monta cabeçalho das colunas de tarefas com termômetro de entrega
+      const taskHeadersHTML = periodTasks.map((task, idx) => {
+        let doneCount = 0;
+        let validCount = 0;
+        cls.students.forEach(s => {
+          const st = cls.records?.[task.id]?.[s.id] || 'pending';
+          if (st === 'done') { doneCount++; validCount++; }
+          else if (st === 'not_done') { validCount++; }
+        });
+        const taskRate = validCount > 0 ? Math.round((doneCount / validCount) * 100) : 0;
+        const formattedDate = task.date ? task.date.split('-').reverse().slice(0, 2).join('/') : '';
+        const isClosed = task.status === 'closed';
+
+        return `
+          <th class="sticky-header-top bg-brand-50 border-b border-r border-brand-200 px-2.5 py-2.5 min-w-[132px] sm:min-w-[155px] max-w-[180px] text-left align-top select-none">
+            <div class="flex items-start justify-between gap-1">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                  <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-brand-200/70 text-brand-800">T${idx + 1}</span>
+                  ${isClosed
+                    ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Encerrada</span>'
+                    : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Ativa</span>'
+                  }
+                </div>
+                <p class="text-xs font-bold text-slate-800 mt-1 line-clamp-2 leading-snug" title="${escapeHTML(task.title)}">${escapeHTML(task.title)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  ${formattedDate ? `📅 ${formattedDate}` : 'Sem data'} • ${Number(task.points || 0).toFixed(1).replace('.', ',')} pt
+                </p>
+              </div>
+
+              <!-- Menu de Ações da Coluna -->
+              <div class="relative no-print">
+                <button onclick="toggleColumnMenu(event, '${task.id}')" class="p-1 rounded-lg hover:bg-brand-200/60 text-slate-500 hover:text-brand-800 cursor-pointer" title="Opções da tarefa">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                  </svg>
+                </button>
+                ${activeColumnMenuTaskId === task.id ? `
+                  <div onclick="event.stopPropagation()" class="absolute right-0 mt-1 w-56 bg-white rounded-xl shadow-xl border border-brand-200 py-1.5 z-50 text-xs font-semibold text-slate-700">
+                    <button onclick="bulkMarkTask('${task.id}', 'done')" class="w-full text-left px-3.5 py-2 hover:bg-emerald-50 text-emerald-700 flex items-center gap-2 cursor-pointer">
+                      <span>✓ Marcar todos como FEITO</span>
+                    </button>
+                    <button onclick="convertPendingToNotDone('${task.id}')" class="w-full text-left px-3.5 py-2 hover:bg-red-50 text-red-700 flex items-center gap-2 cursor-pointer">
+                      <span>✕ Pendentes → NÃO FEZ</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button onclick="openTaskModal('${task.id}')" class="w-full text-left px-3.5 py-2 hover:bg-brand-50 text-slate-700 cursor-pointer">
+                      ✎ Editar tarefa
+                    </button>
+                    <button onclick="toggleTaskStatus('${task.id}')" class="w-full text-left px-3.5 py-2 hover:bg-brand-50 text-slate-700 cursor-pointer">
+                      ${isClosed ? '▶ Reabrir tarefa' : '⏸ Encerrar tarefa'}
+                    </button>
+                    <button onclick="deleteTask('${task.id}')" class="w-full text-left px-3.5 py-2 hover:bg-red-50 text-red-600 cursor-pointer">
+                      🗑 Excluir tarefa
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Termômetro de Adesão da Tarefa -->
+            <div class="mt-2 pt-1.5 border-t border-brand-200/60">
+              <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                <span>Entrega</span>
+                <span>${doneCount}/${cls.students.length} (${taskRate}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-brand-200/70 rounded-full overflow-hidden">
+                <div class="h-full bg-brand-600 rounded-full transition-all" style="width: ${taskRate}%"></div>
+              </div>
+            </div>
+          </th>
+        `;
+      }).join('');
+
+      // Monta linhas dos alunos
+      const rowsHTML = filteredStudents.map(student => {
+        const m = student.metrics;
+        const rowBg = m.needsAttention ? 'bg-red-50/40' : 'bg-white';
+        const stickyLeftBg = m.needsAttention ? 'bg-red-50' : 'bg-white';
+
+        const cellsHTML = periodTasks.map(task => {
+          const st = cls.records?.[task.id]?.[student.id] || 'pending';
+          const note = cls.notes?.[task.id]?.[student.id] || '';
+          const badge = getStatusBadgeHTML(st);
+
+          return `
+            <td class="border-b border-r border-slate-200 px-1.5 sm:px-2 py-1.5 text-center align-middle relative group min-w-[100px] sm:min-w-[120px]">
+              <button
+                type="button"
+                onclick="cycleCellStatus('${task.id}', '${student.id}')"
+                oncontextmenu="event.preventDefault(); openNoteModal('${task.id}', '${student.id}')"
+                class="status-btn w-full min-w-[88px] h-11 px-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1 cursor-pointer ${badge.classes}"
+                title="Clique para alternar status | Botão direito para observação"
+              >
+                ${badge.icon}
+                <span>${badge.label}</span>
+              </button>
+
+              <!-- Botão discreto de observação -->
+              <button
+                type="button"
+                onclick="openNoteModal('${task.id}', '${student.id}')"
+                title="${note ? 'Obs: ' + escapeHTML(note) : 'Adicionar observação'}"
+                class="no-print absolute top-1 right-1 w-5 h-5 rounded-md flex items-center justify-center transition cursor-pointer ${
+                  note
+                    ? 'bg-brand-600 text-white opacity-100 shadow-xs'
+                    : 'bg-slate-200/80 text-slate-600 opacity-70 sm:opacity-0 sm:group-hover:opacity-100'
+                }"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                </svg>
+              </button>
+            </td>
+          `;
+        }).join('');
+
+        // Cor do percentual
+        let pctClass = 'bg-slate-100 text-slate-600';
+        if (m.percentage !== null) {
+          if (m.percentage >= 80) pctClass = 'bg-emerald-100 text-emerald-800';
+          else if (m.percentage >= 60) pctClass = 'bg-amber-100 text-amber-800';
+          else pctClass = 'bg-red-100 text-red-800';
+        }
+
+        return `
+          <tr class="${rowBg} hover:bg-brand-50/40 transition-colors">
+            <!-- Coluna Fixa Esquerda: Nome do Aluno (Compacta no celular) -->
+            <td onclick="showStudentQuickDetails('${student.id}')" title="Toque para ver detalhes de ${escapeHTML(student.name)}" class="sticky-col-left ${stickyLeftBg} border-b border-r border-slate-200 px-1.5 sm:px-3 py-1.5 sm:py-2 w-[96px] min-w-[96px] max-w-[105px] md:w-[190px] md:min-w-[190px] md:max-w-[240px] cursor-pointer">
+              <div class="min-w-0 w-full">
+                <div class="flex items-center gap-1">
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-400 shrink-0">${String(student.number).padStart(2, '0')}</span>
+                  <span class="text-[11px] sm:text-sm font-semibold text-slate-800 truncate block">${escapeHTML(student.name)}</span>
+                </div>
+                ${m.needsAttention ? `
+                  <span class="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-red-700 bg-red-100 px-1 py-0.2 rounded mt-0.5 truncate max-w-full">
+                    ⚠ ${m.hasConsecutiveAlert ? '2+ faltas' : '<60%'}
+                  </span>
+                ` : ''}
+              </div>
+            </td>
+
+            <!-- Células das Tarefas -->
+            ${periodTasks.length ? cellsHTML : `
+              <td class="border-b border-r border-slate-200 px-3 py-3 text-xs text-slate-400 italic text-center">
+                Toque em "+ Nova Tarefa" acima
+              </td>
+            `}
+
+            <!-- Coluna Fixa Direita: Resumo do Aluno (Super compacta no celular) -->
+            <td class="sticky-col-right ${stickyLeftBg} border-b border-l border-slate-200 px-1 sm:px-2.5 py-1.5 sm:py-2 text-center w-[54px] min-w-[54px] max-w-[60px] md:w-[140px] md:min-w-[140px]">
+              <div class="flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-1.5">
+                <span class="text-[11px] sm:text-xs font-extrabold text-slate-800 leading-none" title="Feitas / Exigíveis">
+                  ${m.done}/${m.validTotal}
+                </span>
+                <span class="text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded-full leading-none ${pctClass}">
+                  ${m.percentage !== null ? m.percentage + '%' : '—'}
+                </span>
+              </div>
+              <div class="hidden md:flex text-[10px] text-slate-500 mt-1 items-center justify-center gap-1.5">
+                <span title="Pontos acumulados">Pts: <strong>${m.earnedPoints.toFixed(1).replace('.', ',')}</strong></span>
+                ${m.excused > 0 ? `<span class="text-amber-700 font-semibold" title="Atestados justificados">At:${m.excused}</span>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr>
+              <th class="sticky-corner-left bg-brand-100 border-b border-r border-brand-200 px-1.5 sm:px-3 py-2.5 sm:py-3 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-brand-900 w-[96px] min-w-[96px] max-w-[105px] md:w-[190px] md:min-w-[190px] md:max-w-[240px]">
+                Aluno
+              </th>
+              ${periodTasks.length ? taskHeadersHTML : `
+                <th class="sticky-header-top bg-brand-50 border-b border-r border-brand-200 px-3 py-3 text-xs font-bold text-brand-800 text-center">
+                  Sem tarefas neste período
+                </th>
+              `}
+              <th class="sticky-corner-right bg-brand-100 border-b border-l border-brand-200 px-1 sm:px-2.5 py-2.5 sm:py-3 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-brand-900 text-center w-[54px] min-w-[54px] max-w-[60px] md:w-[140px] md:min-w-[140px]">
+                <span class="md:hidden">Res.</span>
+                <span class="hidden md:inline">Resumo</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredStudents.length ? rowsHTML : `
+              <tr>
+                <td colspan="${periodTasks.length + 2}" class="p-8 text-center text-sm text-slate-500">
+                  Nenhum aluno encontrado com o filtro atual.
+                </td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function getStatusBadgeHTML(status) {
+      switch (status) {
+        case 'done':
+          return {
+            label: 'FEITO',
+            classes: 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100',
+            icon: '<svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+          };
+        case 'not_done':
+          return {
+            label: 'NÃO FEZ',
+            classes: 'bg-red-50 border-red-300 text-red-800 hover:bg-red-100',
+            icon: '<svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>'
+          };
+        case 'excused':
+          return {
+            label: 'ATESTADO',
+            classes: 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100',
+            icon: '<svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>'
+          };
+        default:
+          return {
+            label: 'PENDENTE',
+            classes: 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700',
+            icon: '<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>'
+          };
+      }
+    }
+
+    function updateKPIs(studentsCount, tasksCount, avgPct, attentionCount) {
+      document.getElementById('kpi-students').textContent = studentsCount;
+      document.getElementById('kpi-tasks').textContent = tasksCount;
+      document.getElementById('kpi-avg').textContent = avgPct !== null ? avgPct + '%' : '—';
+      document.getElementById('kpi-attention').textContent = attentionCount;
+    }
+
+    /**
+     * INTERAÇÕES NA GRADE (1 CLIQUE, AÇÕES EM LOTE E OBSERVAÇÕES)
+     */
+    function cycleCellStatus(taskId, studentId) {
+      const cls = getCurrentClass();
+      if (!cls) return;
+
+      if (!cls.records) cls.records = {};
+      if (!cls.records[taskId]) cls.records[taskId] = {};
+
+      const order = ['pending', 'done', 'not_done', 'excused'];
+      const current = cls.records[taskId][studentId] || 'pending';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+
+      cls.records[taskId][studentId] = next;
+      saveState();
+      renderGrid();
+    }
+
+    function showStudentQuickDetails(studentId) {
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const student = cls.students.find(s => s.id === studentId);
+      if (!student) return;
+      const periodTasks = cls.tasks.filter(t => t.period === appState.selectedPeriod);
+      const m = calculateStudentMetrics(cls, student.id, periodTasks);
+      const pctText = m.percentage !== null ? `${m.percentage}%` : 'Sem notas';
+      showToast(`${student.name} • ${m.done}/${m.validTotal} (${pctText}) • ${m.earnedPoints.toFixed(1).replace('.', ',')} pts`);
+    }
+
+    function toggleColumnMenu(event, taskId) {
+      event.stopPropagation();
+      activeColumnMenuTaskId = activeColumnMenuTaskId === taskId ? null : taskId;
+      renderGrid();
+    }
+
+    document.addEventListener('click', () => {
+      if (activeColumnMenuTaskId) {
+        activeColumnMenuTaskId = null;
+        renderGrid();
+      }
+    });
+
+    async function bulkMarkTask(taskId, targetStatus) {
+      activeColumnMenuTaskId = null;
+      const cls = getCurrentClass();
+      if (!cls) return;
+
+      const hasExisting = cls.students.some(s => {
+        const st = cls.records?.[taskId]?.[s.id];
+        return st && st !== 'pending' && st !== targetStatus;
+      });
+
+      if (hasExisting) {
+        const ok = await showConfirmDialog({
+          title: 'Sobrescrever lançamentos existentes?',
+          message: 'Já existem alunos marcados como "Não Fez" ou "Atestado" nesta tarefa. Deseja marcar toda a turma como FEITO mesmo assim?',
+          confirmText: 'Marcar todos como FEITO'
+        });
+        if (!ok) {
+          renderGrid();
+          return;
+        }
+      }
+
+      if (!cls.records) cls.records = {};
+      if (!cls.records[taskId]) cls.records[taskId] = {};
+      cls.students.forEach(s => {
+        cls.records[taskId][s.id] = targetStatus;
+      });
+
+      saveState();
+      renderGrid();
+      showToast('Todos os alunos marcados como FEITO.');
+    }
+
+    async function convertPendingToNotDone(taskId) {
+      activeColumnMenuTaskId = null;
+      const cls = getCurrentClass();
+      if (!cls) return;
+
+      let changed = 0;
+      if (!cls.records) cls.records = {};
+      if (!cls.records[taskId]) cls.records[taskId] = {};
+
+      cls.students.forEach(s => {
+        const current = cls.records[taskId][s.id] || 'pending';
+        if (current === 'pending') {
+          cls.records[taskId][s.id] = 'not_done';
+          changed++;
+        }
+      });
+
+      saveState();
+      renderGrid();
+      showToast(`${changed} registro(s) pendente(s) convertidos para NÃO FEZ.`);
+    }
+
+    function toggleTaskStatus(taskId) {
+      activeColumnMenuTaskId = null;
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const task = cls.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = task.status === 'closed' ? 'active' : 'closed';
+      saveState();
+      renderGrid();
+      showToast(task.status === 'closed' ? 'Tarefa marcada como encerrada.' : 'Tarefa reaberta.');
+    }
+
+    async function deleteTask(taskId) {
+      activeColumnMenuTaskId = null;
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const task = cls.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const ok = await showConfirmDialog({
+        title: 'Excluir Tarefa',
+        message: `Tem certeza que deseja excluir "${task.title}"? Todos os registros desta atividade serão removidos permanentemente.`,
+        confirmText: 'Excluir',
+        danger: true
+      });
+      if (!ok) {
+        renderGrid();
+        return;
+      }
+
+      cls.tasks = cls.tasks.filter(t => t.id !== taskId);
+      if (cls.records) delete cls.records[taskId];
+      if (cls.notes) delete cls.notes[taskId];
+      saveState();
+      renderGrid();
+      showToast('Tarefa excluída.');
+    }
+
+    /**
+     * MODAL DE TAREFA (CRIAR / EDITAR)
+     */
+    function openTaskModal(editTaskId = null) {
+      const cls = getCurrentClass();
+      if (!cls) {
+        showToast('Cadastre uma turma antes de criar tarefas.');
+        openModal('modal-classes');
+        return;
+      }
+
+      const formTitle = document.getElementById('modal-task-title');
+      const idInput = document.getElementById('task-edit-id');
+      const titleInput = document.getElementById('task-title');
+      const dateInput = document.getElementById('task-date');
+      const pointsInput = document.getElementById('task-points');
+      const statusInput = document.getElementById('task-status');
+
+      if (editTaskId) {
+        const task = cls.tasks.find(t => t.id === editTaskId);
+        if (!task) return;
+        formTitle.textContent = 'Editar Tarefa';
+        idInput.value = task.id;
+        titleInput.value = task.title;
+        dateInput.value = task.date || '';
+        pointsInput.value = task.points ?? 1.0;
+        statusInput.value = task.status || 'active';
+      } else {
+        const periodTasks = cls.tasks.filter(t => t.period === appState.selectedPeriod);
+        const nextNum = String(periodTasks.length + 1).padStart(2, '0');
+        formTitle.textContent = 'Nova Tarefa';
+        idInput.value = '';
+        titleInput.value = `Tarefa ${nextNum}`;
+        dateInput.value = '';
+        pointsInput.value = '1.0';
+        statusInput.value = 'active';
+      }
+
+      openModal('modal-task');
+      setTimeout(() => titleInput.select(), 50);
+    }
+
+    function saveTask(event) {
+      event.preventDefault();
+      const cls = getCurrentClass();
+      if (!cls) return;
+
+      const editId = document.getElementById('task-edit-id').value;
+      const title = document.getElementById('task-title').value.trim();
+      const date = document.getElementById('task-date').value;
+      const points = parseFloat(document.getElementById('task-points').value) || 0;
+      const status = document.getElementById('task-status').value;
+
+      if (!title) return;
+
+      if (editId) {
+        const task = cls.tasks.find(t => t.id === editId);
+        if (task) {
+          task.title = title;
+          task.date = date;
+          task.points = points;
+          task.status = status;
+        }
+        showToast('Tarefa atualizada!');
+      } else {
+        cls.tasks.push({
+          id: uid('tsk'),
+          period: appState.selectedPeriod,
+          title,
+          date,
+          points,
+          status
+        });
+        showToast('Nova tarefa adicionada!');
+      }
+
+      saveState();
+      closeModal('modal-task');
+      renderGrid();
+    }
+
+    /**
+     * MODAL DE OBSERVAÇÃO NA CÉLULA
+     */
+    function openNoteModal(taskId, studentId) {
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const student = cls.students.find(s => s.id === studentId);
+      const task = cls.tasks.find(t => t.id === taskId);
+      if (!student || !task) return;
+
+      document.getElementById('note-student-id').value = studentId;
+      document.getElementById('note-task-id').value = taskId;
+      document.getElementById('note-modal-subtitle').textContent = `${student.name} • ${task.title}`;
+      document.getElementById('note-text').value = cls.notes?.[taskId]?.[studentId] || '';
+
+      openModal('modal-note');
+      setTimeout(() => document.getElementById('note-text').focus(), 50);
+    }
+
+    function appendQuickNote(text) {
+      const area = document.getElementById('note-text');
+      area.value = area.value ? `${area.value}; ${text}` : text;
+    }
+
+    function saveCellNote(event) {
+      event.preventDefault();
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const studentId = document.getElementById('note-student-id').value;
+      const taskId = document.getElementById('note-task-id').value;
+      const text = document.getElementById('note-text').value.trim();
+
+      if (!cls.notes) cls.notes = {};
+      if (!cls.notes[taskId]) cls.notes[taskId] = {};
+
+      if (text) {
+        cls.notes[taskId][studentId] = text;
+      } else {
+        delete cls.notes[taskId][studentId];
+      }
+
+      saveState();
+      closeModal('modal-note');
+      renderGrid();
+      showToast('Observação salva.');
+    }
+
+    function clearCellNote() {
+      document.getElementById('note-text').value = '';
+      saveCellNote(new Event('submit'));
+    }
+
+    /**
+     * MODAL DE PERFIL DO PROFESSOR E ESCOLA
+     */
+    function populateProfileModal() {
+      document.getElementById('prof-name').value = appState.profile.teacherName || '';
+      document.getElementById('prof-subject').value = appState.profile.subject || '';
+      document.getElementById('prof-year').value = appState.profile.year || 2027;
+      document.getElementById('prof-school').value = appState.profile.school || '';
+      document.getElementById('prof-regime').value = appState.profile.regime || 'trimester';
+    }
+
+    function saveProfile(event) {
+      event.preventDefault();
+      appState.profile.teacherName = document.getElementById('prof-name').value.trim();
+      appState.profile.subject = document.getElementById('prof-subject').value.trim();
+      appState.profile.year = parseInt(document.getElementById('prof-year').value, 10) || 2027;
+      appState.profile.school = document.getElementById('prof-school').value.trim();
+      appState.profile.regime = document.getElementById('prof-regime').value;
+
+      ensureValidSelection();
+      saveState();
+      closeModal('modal-profile');
+      renderAll();
+      showToast('Configurações salvas!');
+    }
+
+    /**
+     * GESTÃO DE TURMAS E IMPORTAÇÃO INTELIGENTE DE ALUNOS
+     */
+    function renderClassesModal() {
+      document.getElementById('modal-class-count').textContent = appState.classes.length;
+      const listEl = document.getElementById('modal-class-list');
+
+      if (!modalSelectedClassId || !appState.classes.some(c => c.id === modalSelectedClassId)) {
+        modalSelectedClassId = appState.selectedClassId || appState.classes[0]?.id || null;
+      }
+
+      if (!appState.classes.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Nenhuma turma criada ainda.</p>';
+        document.getElementById('modal-students-panel').innerHTML = `
+          <div class="h-full flex items-center justify-center text-center p-6 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            <p class="text-sm text-slate-500">Crie uma turma ao lado para adicionar a lista de alunos.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = appState.classes.map(c => {
+        const active = c.id === modalSelectedClassId;
+        return `
+          <div onclick="selectClassInModal('${c.id}')" class="p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+            active
+              ? 'bg-brand-50 border-brand-400 text-brand-900 shadow-2xs'
+              : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+          }">
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">${escapeHTML(c.name)}</p>
+              <p class="text-[11px] text-slate-500">${c.students.length} aluno(s)</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              <button onclick="renameClass('${c.id}')" title="Renomear turma" class="p-1.5 rounded-lg hover:bg-brand-100 text-slate-500 hover:text-brand-700 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+              </button>
+              <button onclick="deleteClass('${c.id}')" title="Excluir turma" class="p-1.5 rounded-lg hover:bg-red-100 text-slate-500 hover:text-red-600 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activeClass = appState.classes.find(c => c.id === modalSelectedClassId);
+      const panel = document.getElementById('modal-students-panel');
+
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 text-base">Alunos de <span class="text-brand-600">${escapeHTML(activeClass.name)}</span></h3>
+            ${activeClass.students.length > 1 ? `
+              <button onclick="sortStudentsAlphabetically('${activeClass.id}')" class="text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                A-Z Ordenar Alfabeticamente
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Importação em Lote Inteligente -->
+          <div class="bg-brand-50/70 border border-brand-200 rounded-xl p-3.5 space-y-2">
+            <label class="block text-xs font-bold text-brand-900">Importar Lista em Lote (Cole do Diário ou Excel)</label>
+            <textarea id="bulk-students-input" rows="3" placeholder="Cole os nomes aqui (um por linha). Ex:&#10;1. Ana Paula Souza&#10;2. Carlos Eduardo Lima&#10;3. Mariana Costa" class="w-full bg-white border border-brand-200 rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Remove números iniciais e duplicados automaticamente.</span>
+              <button onclick="importBulkStudents('${activeClass.id}')" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                + Adicionar Lista à Turma
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista Atual de Alunos -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 flex justify-between items-center text-xs font-bold text-slate-600">
+              <span>Estudantes Cadastrados (${activeClass.students.length})</span>
+              <span>Ações</span>
+            </div>
+            <div class="max-h-[210px] overflow-y-auto divide-y divide-slate-100">
+              ${activeClass.students.length ? activeClass.students.map((st, i) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-slate-400 font-bold w-5">${String(i + 1).padStart(2, '0')}</span>
+                    <span class="font-medium text-slate-800 truncate">${escapeHTML(st.name)}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="editStudentName('${activeClass.id}', '${st.id}')" class="px-2 py-1 rounded hover:bg-brand-50 text-brand-700 font-semibold cursor-pointer">Editar</button>
+                    <button onclick="removeStudent('${activeClass.id}', '${st.id}')" class="px-2 py-1 rounded hover:bg-red-50 text-red-600 font-semibold cursor-pointer">Remover</button>
+                  </div>
+                </div>
+              `).join('') : '<p class="p-4 text-xs text-slate-400 text-center">Nenhum aluno cadastrado nesta turma.</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectClassInModal(classId) {
+      modalSelectedClassId = classId;
+      appState.selectedClassId = classId;
+      saveState();
+      renderClassesModal();
+      renderAll();
+    }
+
+    function createClass() {
+      const input = document.getElementById('new-class-name');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const newCls = {
+        id: uid('cls'),
+        name,
+        students: [],
+        tasks: [],
+        records: {},
+        notes: {}
+      };
+
+      appState.classes.push(newCls);
+      appState.selectedClassId = newCls.id;
+      modalSelectedClassId = newCls.id;
+      input.value = '';
+
+      saveState();
+      renderClassesModal();
+      renderAll();
+      showToast(`Turma "${name}" criada!`);
+    }
+
+    async function renameClass(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls) return;
+      const newName = await showPromptDialog({
+        title: 'Renomear Turma',
+        message: 'Digite o novo nome para a turma:',
+        defaultValue: cls.name
+      });
+      if (newName && newName !== cls.name) {
+        cls.name = newName;
+        saveState();
+        renderClassesModal();
+        renderAll();
+        showToast('Turma renomeada.');
+      }
+    }
+
+    async function deleteClass(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls) return;
+      const ok = await showConfirmDialog({
+        title: 'Excluir Turma',
+        message: `Deseja excluir a turma "${cls.name}" e todos os seus registros? Esta ação não pode ser desfeita.`,
+        confirmText: 'Excluir Turma',
+        danger: true
+      });
+      if (!ok) return;
+
+      appState.classes = appState.classes.filter(c => c.id !== classId);
+      ensureValidSelection();
+      modalSelectedClassId = appState.selectedClassId;
+      saveState();
+      renderClassesModal();
+      renderAll();
+      showToast('Turma removida.');
+    }
+
+    function importBulkStudents(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const textarea = document.getElementById('bulk-students-input');
+      if (!cls || !textarea) return;
+
+      const lines = textarea.value.split(/\r?\n/);
+      const existingNames = new Set(cls.students.map(s => s.name.toLowerCase()));
+      let addedCount = 0;
+
+      lines.forEach(rawLine => {
+        // Remove numeração inicial tipo "1.", "01 -", "12)", tabulações e espaços duplicados
+        let clean = rawLine
+          .replace(/^\s*\d+[\.\-\)\:\s]+/, '')
+          .replace(/\t+/g, ' ')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        if (clean.length >= 2 && !existingNames.has(clean.toLowerCase())) {
+          cls.students.push({ id: uid('stu'), name: clean });
+          existingNames.add(clean.toLowerCase());
+          addedCount++;
+        }
+      });
+
+      textarea.value = '';
+      saveState();
+      renderClassesModal();
+      renderAll();
+      showToast(`${addedCount} aluno(s) adicionado(s) à turma.`);
+    }
+
+    async function openAddStudentQuickModal() {
+      const cls = getCurrentClass();
+      if (!cls) {
+        openModal('modal-classes');
+        return;
+      }
+      const name = await showPromptDialog({
+        title: `Novo Aluno — ${cls.name}`,
+        message: 'Digite o nome completo do estudante:',
+        placeholder: 'Ex: Lucas Gabriel Mendes'
+      });
+      if (name) {
+        cls.students.push({ id: uid('stu'), name });
+        saveState();
+        renderAll();
+        showToast('Aluno adicionado!');
+      }
+    }
+
+    async function editStudentName(classId, studentId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const student = cls?.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      const updated = await showPromptDialog({
+        title: 'Editar Nome do Aluno',
+        message: 'Corrija o nome do estudante:',
+        defaultValue: student.name
+      });
+      if (updated) {
+        student.name = updated;
+        saveState();
+        renderClassesModal();
+        renderAll();
+        showToast('Nome atualizado.');
+      }
+    }
+
+    async function removeStudent(classId, studentId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const student = cls?.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      const ok = await showConfirmDialog({
+        title: 'Remover Aluno',
+        message: `Remover "${student.name}" da turma ${cls.name}?`,
+        confirmText: 'Remover',
+        danger: true
+      });
+      if (!ok) return;
+
+      cls.students = cls.students.filter(s => s.id !== studentId);
+      saveState();
+      renderClassesModal();
+      renderAll();
+      showToast('Aluno removido da turma.');
+    }
+
+    function sortStudentsAlphabetically(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls) return;
+      cls.students.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      saveState();
+      renderClassesModal();
+      renderAll();
+      showToast('Lista ordenada em ordem alfabética.');
+    }
+
+    /**
+     * COMPARTILHAMENTO ENTRE PROFESSORES, BACKUP JSON, CSV E IMPRESSÃO
+     */
+    function exportTeacherTemplateHTML() {
+      if (!appState.classes.length) {
+        showToast('Cadastre ao menos uma turma antes de compartilhar.');
+        return;
+      }
+
+      const seedPayload = {
+        school: appState.profile.school || '',
+        year: appState.profile.year || 2027,
+        regime: appState.profile.regime || 'trimester',
+        classes: appState.classes.map(c => ({
+          id: uid('cls'),
+          name: c.name,
+          students: c.students.map(s => ({ id: uid('stu'), name: s.name }))
+        }))
+      };
+
+      // Clona o documento atual e injeta o JSON semente na tag <script id="school-seed-data">
+      const docClone = document.documentElement.cloneNode(true);
+      const seedScript = docClone.querySelector('#school-seed-data');
+      if (seedScript) {
+        seedScript.textContent = JSON.stringify(seedPayload);
+      }
+      // Limpa conteúdo dinâmico renderizado antes de exportar o template
+      const gridContainer = docClone.querySelector('#grid-container');
+      if (gridContainer) gridContainer.innerHTML = '';
+
+      const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      triggerDownload(blob, `Base_Turmas_${appState.profile.year || 2027}_Professores.html`);
+      showToast('Arquivo base gerado para compartilhar com os professores!');
+    }
+
+    function exportJSONBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json;charset=utf-8' });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(blob, `Backup_Tarefas_${appState.profile.year || 2027}_${dateStr}.json`);
+      showToast('Backup (.json) baixado com sucesso!');
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !Array.isArray(imported.classes)) {
+            throw new Error('Formato inválido');
+          }
+          const ok = await showConfirmDialog({
+            title: 'Restaurar Backup',
+            message: `Deseja substituir os dados atuais pelo arquivo "${file.name}" (${imported.classes.length} turma(s))?`,
+            confirmText: 'Restaurar Dados'
+          });
+          if (!ok) return;
+
+          appState = imported;
+          ensureValidSelection();
+          saveState();
+          closeModal('modal-share');
+          renderAll();
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Erro: Arquivo de backup inválido ou corrompido.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const periodTasks = cls.tasks.filter(t => t.period === appState.selectedPeriod);
+      const labelUnit = appState.profile.regime === 'bimester' ? 'Bimestre' : 'Trimestre';
+
+      const statusLabel = {
+        done: 'FEITO',
+        not_done: 'NÃO FEZ',
+        excused: 'ATESTADO',
+        pending: 'PENDENTE'
+      };
+
+      const headers = [
+        'Nº',
+        'Estudante',
+        ...periodTasks.map(t => t.title),
+        'Tarefas Feitas',
+        'Total Exigível',
+        'Aproveitamento (%)',
+        'Pontos Acumulados'
+      ];
+
+      const rows = cls.students.map((st, idx) => {
+        const m = calculateStudentMetrics(cls, st.id, periodTasks);
+        return [
+          idx + 1,
+          `"${st.name.replace(/"/g, '""')}"`,
+          ...periodTasks.map(t => statusLabel[cls.records?.[t.id]?.[st.id] || 'pending']),
+          m.done,
+          m.validTotal,
+          m.percentage !== null ? `${m.percentage}%` : '-',
+          m.earnedPoints.toFixed(1).replace('.', ',')
+        ].join(';');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const safeName = cls.name.replace(/[^a-zA-Z0-9À-ÿ_-]/g, '_');
+      triggerDownload(blob, `Tarefas_${safeName}_${appState.selectedPeriod}${labelUnit}_${appState.profile.year || 2027}.csv`);
+      showToast('Planilha CSV exportada!');
+    }
+
+    function prepareAndPrint() {
+      const cls = getCurrentClass();
+      if (!cls) return;
+      const labelUnit = appState.profile.regime === 'bimester' ? 'Bimestre' : 'Trimestre';
+      document.getElementById('print-year').textContent = appState.profile.year || 2027;
+      document.getElementById('print-meta').textContent =
+        `Turma: ${cls.name} | Período: ${appState.selectedPeriod}º ${labelUnit}` +
+        (appState.profile.subject ? ` | Disciplina: ${appState.profile.subject}` : '') +
+        (appState.profile.teacherName ? ` | Prof.: ${appState.profile.teacherName}` : '');
+      document.getElementById('print-date').textContent = `Emitido em ${new Date().toLocaleDateString('pt-BR')}`;
+      window.print();
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /**
+     * CONTROLE DE MODAIS
+     */
+    function openModal(id) {
+      if (id === 'modal-profile') populateProfileModal();
+      if (id === 'modal-classes') renderClassesModal();
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function renderAll() {
+      renderHeaderAndControls();
+      renderGrid();
+    }
+
+    // Inicialização segura após carregamento da página
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+
+    (function () {
+      var _0x9a1 = "SWRlYWxpemFkbyBwb3IgUHJvZi4gUmVuYXRvIEMuIFJvY2hh";
+      var _0x9a2 = "QXJxdWl2byBPcmlnaW5hbCBBZHVsdGVyYWRv";
+      var _0x9a3 = "QSBpZGVudGlmaWNhw6fDo28gZGUgYXV0b3JpYSBkZXN0ZSBhcGxpY2F0aXZvIGZvaSByZW1vdmlkYSBvdSBtb2RpZmljYWRhLg==";
+
+      function _0xd(b) {
+        return decodeURIComponent(escape(window.atob(b)));
+      }
+
+      function _0xl() {
+        document.body.innerHTML =
+          '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FFF7ED;font-family:sans-serif;padding:24px;text-align:center;">' +
+          '<div style="max-width:440px;background:#FFFFFF;border:2px solid #EA580C;border-radius:16px;padding:28px;box-shadow:0 10px 25px rgba(0,0,0,0.08);">' +
+          '<h2 style="color:#C2410C;font-size:18px;font-weight:800;margin:0 0 10px;">' + _0xd(_0x9a2) + '</h2>' +
+          '<p style="color:#475569;font-size:14px;line-height:1.5;margin:0;">' + _0xd(_0x9a3) + '<br><br><strong>' +
+          _0xd(_0x9a1) +
+          '</strong></p></div></div>';
+      }
+
+      function _0xv() {
+        var fw = document.getElementById("app-footer-wrap");
+        var ce = document.getElementById("app-credit-footer");
+        if (!fw || !ce) { _0xl(); return; }
+        var exp = _0xd(_0x9a1);
+        var cur = (ce.textContent || "").trim();
+        if (cur !== exp) { _0xl(); return; }
+        var ws = window.getComputedStyle(fw);
+        var ts = window.getComputedStyle(ce);
+        var fs = parseFloat(ts.fontSize);
+        if (
+          ws.display === "none" || ws.visibility === "hidden" || parseFloat(ws.opacity) < 0.5 ||
+          ts.display === "none" || ts.visibility === "hidden" || parseFloat(ts.opacity) < 0.5 ||
+          isNaN(fs) || fs < 7
+        ) {
+          _0xl();
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        _0xv();
+        setInterval(_0xv, 1500);
+        var obs = new MutationObserver(function () { _0xv(); });
+        obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+      });
+    })();
+  </script>
+</body>
+</html>
