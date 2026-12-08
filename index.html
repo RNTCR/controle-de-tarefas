@@ -193,7 +193,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
-          <span class="truncate">Compartilhar & Backup</span>
+          <span class="truncate">Backup</span>
         </button>
 
         <button onclick="openModal('modal-storage-help')" class="inline-flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer">
@@ -537,7 +537,7 @@
   <div id="modal-share" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
     <div class="bg-white rounded-2xl border border-brand-200 shadow-2xl max-w-2xl w-full overflow-hidden">
       <div class="bg-brand-600 text-white px-6 py-4 flex items-center justify-between">
-        <h2 class="text-lg font-bold">Compartilhar com Professores e Backup</h2>
+        <h2 class="text-lg font-bold">Backup</h2>
         <button onclick="closeModal('modal-share')" class="text-white/80 hover:text-white cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -551,19 +551,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
             </div>
-            <div>
-              <h3 class="font-bold text-slate-900 text-base">Gerar Arquivo Base para Outros Professores</h3>
-              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                Cria um arquivo HTML pronto para enviar por WhatsApp ou e-mail aos colegas da escola. Ele já vai com <strong>todas as turmas e listas de alunos cadastradas</strong>, mas com <strong>suas tarefas e notas zeradas</strong> para que cada professor use na sua própria disciplina sem interferir nos seus dados.
-              </p>
-            </div>
-          </div>
-          <button onclick="exportTeacherTemplateHTML()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>Baixar Base_Turmas_2027_Professores.html</span>
-          </button>
+                      
         </div>
 
         <!-- Card 2: Backup Pessoal -->
